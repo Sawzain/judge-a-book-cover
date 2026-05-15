@@ -1,0 +1,1060 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Judge a Book by Its Cover — Vol. 2</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Mono:wght@300;400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,300;1,9..144,600&family=Cormorant+Garamond:ital,wght@0,300;0,600;1,300;1,600&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      :root {
+        --cream: #f5efe0;
+        --ink: #1a1209;
+        --rust: #b84b2a;
+        --gold: #c9963a;
+        --sage: #5c7a5e;
+        --dusty: #8b7355;
+        --paper: #ede4cc;
+      }
+      body {
+        background: var(--cream);
+        font-family: "DM Mono", monospace;
+        color: var(--ink);
+        min-height: 100vh;
+        background-image:
+          radial-gradient(
+            ellipse at 10% 20%,
+            rgba(201, 150, 58, 0.07) 0%,
+            transparent 55%
+          ),
+          radial-gradient(
+            ellipse at 90% 80%,
+            rgba(184, 75, 42, 0.05) 0%,
+            transparent 55%
+          );
+      }
+      .scorebar {
+        display: flex;
+        justify-content: center;
+        gap: 1.2rem;
+        flex-wrap: wrap;
+        padding: 0.7rem 1rem;
+        background: var(--ink);
+        color: var(--cream);
+        font-size: 0.65rem;
+        letter-spacing: 0.15em;
+      }
+      .scorebar span {
+        color: var(--gold);
+        font-weight: 500;
+      }
+      header {
+        text-align: center;
+        padding: 2rem 1rem 1.2rem;
+        border-bottom: 2px solid var(--ink);
+      }
+      header::after {
+        content: "";
+        display: block;
+        height: 3px;
+        margin-top: 5px;
+        background: repeating-linear-gradient(
+          90deg,
+          var(--rust) 0 10px,
+          transparent 10px 16px
+        );
+      }
+      .eyebrow {
+        font-size: 0.6rem;
+        letter-spacing: 0.35em;
+        text-transform: uppercase;
+        color: var(--dusty);
+        margin-bottom: 0.4rem;
+      }
+      h1 {
+        font-family: "Playfair Display", serif;
+        font-size: clamp(1.8rem, 4.5vw, 3rem);
+        font-weight: 900;
+        line-height: 1.1;
+      }
+      h1 em {
+        font-style: italic;
+        color: var(--rust);
+      }
+      .hsub {
+        margin-top: 0.4rem;
+        font-size: 0.7rem;
+        color: var(--dusty);
+        letter-spacing: 0.1em;
+      }
+      .main {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 2rem 1.5rem 4rem;
+      }
+      .screen {
+        display: none;
+      }
+      .screen.active {
+        display: block;
+      }
+
+      /* START */
+      .start-screen {
+        text-align: center;
+        padding: 2.5rem 0;
+      }
+      .start-screen h2 {
+        font-family: "Fraunces", serif;
+        font-size: 1.8rem;
+        margin-bottom: 0.5rem;
+      }
+      .start-screen p {
+        font-size: 0.78rem;
+        color: var(--dusty);
+      }
+      .rules {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 1rem;
+        margin: 2rem 0;
+        text-align: left;
+      }
+      .rule {
+        background: var(--paper);
+        border: 1.5px solid var(--ink);
+        padding: 1.1rem;
+      }
+      .rule-n {
+        font-family: "Playfair Display", serif;
+        font-size: 2.2rem;
+        font-weight: 900;
+        color: var(--rust);
+        opacity: 0.25;
+        line-height: 1;
+      }
+      .rule p {
+        font-size: 0.75rem;
+        line-height: 1.6;
+        margin-top: 0.3rem;
+      }
+
+      /* GAME */
+      .round-hdr {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        border-bottom: 1.5px solid var(--ink);
+        padding-bottom: 0.7rem;
+        margin-bottom: 1.5rem;
+      }
+      .round-hdr h2 {
+        font-family: "Fraunces", serif;
+        font-size: 1.5rem;
+        font-style: italic;
+      }
+      .prog {
+        font-size: 0.65rem;
+        letter-spacing: 0.2em;
+        color: var(--dusty);
+      }
+      .game-grid {
+        display: grid;
+        grid-template-columns: 1fr 1.3fr;
+        gap: 2rem;
+        align-items: start;
+      }
+      @media (max-width: 660px) {
+        .game-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      /* COVER */
+      .cover-wrap {
+        aspect-ratio: 2/3;
+        position: relative;
+        overflow: hidden;
+        border: 2px solid var(--ink);
+        box-shadow: 7px 7px 0 var(--ink);
+      }
+      .cover-inner {
+        width: 100%;
+        height: 100%;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        transition: filter 0.5s ease;
+      }
+      .cover-inner.blurred {
+        filter: blur(20px) brightness(0.75);
+      }
+      .blur-msg {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: rgba(26, 18, 9, 0.55);
+        text-align: center;
+        padding: 1rem;
+        transition: opacity 0.4s;
+      }
+      .blur-msg.gone {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .blur-icon {
+        font-size: 2.2rem;
+        margin-bottom: 0.5rem;
+      }
+      .blur-txt {
+        font-family: "Playfair Display", serif;
+        font-style: italic;
+        color: var(--cream);
+        font-size: 0.95rem;
+        line-height: 1.5;
+      }
+
+      /* GUESS PANEL */
+      .prompt-box {
+        background: var(--paper);
+        border: 1.5px solid var(--ink);
+        padding: 1.1rem;
+        margin-bottom: 0.9rem;
+      }
+      .prompt-lbl {
+        font-size: 0.58rem;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: var(--dusty);
+        margin-bottom: 0.35rem;
+      }
+      .prompt-q {
+        font-family: "Fraunces", serif;
+        font-size: 1rem;
+        font-style: italic;
+        line-height: 1.55;
+      }
+      .opts {
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+        margin-bottom: 0.9rem;
+      }
+      .opt {
+        background: var(--cream);
+        border: 1.5px solid var(--ink);
+        padding: 0.7rem 0.9rem;
+        text-align: left;
+        font-family: "DM Mono", monospace;
+        font-size: 0.72rem;
+        cursor: pointer;
+        transition: all 0.15s;
+        display: flex;
+        align-items: flex-start;
+        gap: 0.55rem;
+      }
+      .opt:hover:not(:disabled) {
+        background: var(--ink);
+        color: var(--cream);
+        transform: translate(-2px, -2px);
+        box-shadow: 3px 3px 0 var(--rust);
+      }
+      .opt.correct {
+        background: var(--sage);
+        color: var(--cream);
+        border-color: var(--sage);
+        box-shadow: 3px 3px 0 var(--ink);
+      }
+      .opt.wrong {
+        background: var(--rust);
+        color: var(--cream);
+        border-color: var(--rust);
+        opacity: 0.75;
+      }
+      .opt.show-correct {
+        background: var(--sage);
+        color: var(--cream);
+        border-color: var(--sage);
+      }
+      .opt-ltr {
+        font-size: 0.62rem;
+        font-weight: 500;
+        color: var(--dusty);
+        min-width: 1rem;
+        padding-top: 0.05rem;
+        flex-shrink: 0;
+      }
+      .opt:hover .opt-ltr,
+      .opt.correct .opt-ltr,
+      .opt.wrong .opt-ltr,
+      .opt.show-correct .opt-ltr {
+        color: inherit;
+      }
+      .reveal-box {
+        background: var(--ink);
+        color: var(--cream);
+        border: 2px solid var(--ink);
+        padding: 1.1rem;
+        display: none;
+      }
+      .reveal-box.show {
+        display: block;
+        animation: su 0.35s ease;
+      }
+      @keyframes su {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .rev-ttl {
+        font-family: "Playfair Display", serif;
+        font-size: 1.1rem;
+        font-style: italic;
+        color: var(--gold);
+        margin-bottom: 0.2rem;
+      }
+      .rev-auth {
+        font-size: 0.62rem;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: rgba(245, 239, 224, 0.5);
+        margin-bottom: 0.6rem;
+      }
+      .rev-blurb {
+        font-size: 0.7rem;
+        line-height: 1.75;
+        color: rgba(245, 239, 224, 0.85);
+        border-top: 1px solid rgba(245, 239, 224, 0.15);
+        padding-top: 0.7rem;
+      }
+      .btn {
+        font-family: "DM Mono", monospace;
+        font-size: 0.68rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        padding: 0.72rem 1.5rem;
+        border: 2px solid var(--ink);
+        cursor: pointer;
+        transition: all 0.15s;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+      .btn-p {
+        background: var(--ink);
+        color: var(--cream);
+      }
+      .btn-p:hover {
+        background: var(--rust);
+        border-color: var(--rust);
+        transform: translate(-2px, -2px);
+        box-shadow: 4px 4px 0 var(--ink);
+      }
+      .btn-s {
+        background: var(--cream);
+        color: var(--ink);
+      }
+      .btn-s:hover {
+        background: var(--gold);
+        transform: translate(-2px, -2px);
+        box-shadow: 4px 4px 0 var(--ink);
+      }
+      .btn-g {
+        background: transparent;
+        color: var(--dusty);
+        border-color: var(--dusty);
+        font-size: 0.62rem;
+      }
+      .btn-g:hover {
+        color: var(--ink);
+        border-color: var(--ink);
+      }
+      .btn-g:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+      }
+      .btn-row {
+        display: flex;
+        gap: 0.6rem;
+        flex-wrap: wrap;
+        margin-top: 0.8rem;
+      }
+      .host-bar {
+        background: var(--paper);
+        border: 1.5px dashed var(--dusty);
+        padding: 0.8rem 1.1rem;
+        margin-top: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        flex-wrap: wrap;
+      }
+      .host-lbl {
+        font-size: 0.58rem;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--dusty);
+      }
+      .results-screen {
+        text-align: center;
+        padding: 2rem 0;
+      }
+      .res-ttl {
+        font-family: "Playfair Display", serif;
+        font-size: clamp(2rem, 6vw, 3.2rem);
+        font-weight: 900;
+        font-style: italic;
+        color: var(--rust);
+      }
+      .res-sub {
+        font-family: "Fraunces", serif;
+        font-size: 1.1rem;
+        color: var(--dusty);
+        margin: 0.4rem 0 2rem;
+      }
+      .res-sub strong {
+        color: var(--ink);
+        font-size: 1.8rem;
+      }
+      .sum-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 1rem;
+        text-align: left;
+        margin: 1.5rem 0;
+      }
+      .sum-card {
+        border: 1.5px solid var(--ink);
+        overflow: hidden;
+      }
+      .sum-cover {
+        height: 90px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-bottom: 1.5px solid var(--ink);
+        font-family: "Cormorant Garamond", serif;
+        font-style: italic;
+        font-size: 0.85rem;
+        padding: 0.6rem;
+        text-align: center;
+        line-height: 1.4;
+      }
+      .sum-info {
+        padding: 0.7rem;
+        background: var(--paper);
+      }
+      .sum-book {
+        font-family: "Fraunces", serif;
+        font-size: 0.8rem;
+        font-style: italic;
+        margin-bottom: 0.2rem;
+      }
+      .sum-hit {
+        font-size: 0.58rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .sum-hit.y {
+        color: var(--sage);
+      }
+      .sum-hit.n {
+        color: var(--rust);
+      }
+      .divider {
+        text-align: center;
+        margin: 1.2rem 0;
+        font-size: 0.6rem;
+        letter-spacing: 0.3em;
+        color: var(--dusty);
+        text-transform: uppercase;
+        position: relative;
+      }
+      .divider::before,
+      .divider::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        width: 35%;
+        height: 1px;
+        background: var(--dusty);
+        opacity: 0.3;
+      }
+      .divider::before {
+        left: 0;
+      }
+      .divider::after {
+        right: 0;
+      }
+      .toast {
+        position: fixed;
+        bottom: 2rem;
+        left: 50%;
+        transform: translateX(-50%) translateY(30px);
+        background: var(--ink);
+        color: var(--cream);
+        padding: 0.7rem 1.5rem;
+        font-size: 0.7rem;
+        letter-spacing: 0.1em;
+        opacity: 0;
+        transition: all 0.3s;
+        z-index: 999;
+        pointer-events: none;
+        white-space: nowrap;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scorebar">
+      ROUND <span id="sRound">—</span> &nbsp;|&nbsp; CORRECT
+      <span id="sCorrect">0</span> &nbsp;|&nbsp; STREAK
+      <span id="sStreak">0</span> &nbsp;|&nbsp; POINTS
+      <span id="sPoints">0</span>
+    </div>
+
+    <header>
+      <div class="eyebrow">Book Club Game · Vol. 2</div>
+      <h1>Judge a <em>Book</em><br />by Its Cover</h1>
+      <div class="hsub">10 new covers · 10 new chances to guess</div>
+    </header>
+
+    <div class="main">
+      <div class="screen start-screen active" id="startScreen">
+        <h2>Ready for Round Two?</h2>
+        <p>A brand new set of 10 books — all different from Vol. 1.</p>
+        <div class="rules">
+          <div class="rule">
+            <div class="rule-n">01</div>
+            <p>Study the image carefully. Every detail is a clue.</p>
+          </div>
+          <div class="rule">
+            <div class="rule-n">02</div>
+            <p>
+              Read the question and choose the best answer from four options.
+            </p>
+          </div>
+          <div class="rule">
+            <div class="rule-n">03</div>
+            <p>Correct answers earn points. Streaks earn bonus points!</p>
+          </div>
+          <div class="rule">
+            <div class="rule-n">04</div>
+            <p>Use "👁 Reveal Cover" to unblur and see clearly — no penalty.</p>
+          </div>
+        </div>
+        <button
+          class="btn btn-p"
+          onclick="startGame()"
+          style="font-size: 0.75rem; padding: 1rem 2.5rem"
+        >
+          ✦ Start Playing
+        </button>
+      </div>
+
+      <div class="screen" id="gameScreen">
+        <div class="round-hdr">
+          <h2 id="roundLbl">Round 1</h2>
+          <span class="prog" id="roundProg">1 / 10</span>
+        </div>
+        <div class="game-grid">
+          <div>
+            <div class="cover-wrap">
+              <div class="cover-inner blurred" id="coverInner"></div>
+              <div class="blur-msg" id="blurMsg">
+                <div class="blur-icon">📖</div>
+                <div class="blur-txt">
+                  Study the clues,<br />then reveal the cover
+                </div>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-s" id="revealBtn" onclick="revealCover()">
+                👁 Reveal Cover
+              </button>
+            </div>
+          </div>
+          <div>
+            <div class="prompt-box">
+              <div class="prompt-lbl">Your Question</div>
+              <div class="prompt-q" id="questionTxt"></div>
+            </div>
+            <div class="opts" id="optsList"></div>
+            <div class="reveal-box" id="revealBox">
+              <div class="rev-ttl" id="revTtl"></div>
+              <div class="rev-auth" id="revAuth"></div>
+              <div class="rev-blurb" id="revBlurb"></div>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-g" id="showAnsBtn" onclick="showAnswer()">
+                Show Answer
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="host-bar">
+          <div class="host-lbl">🎙 Host</div>
+          <button class="btn btn-g" id="prevBtn" onclick="prevRound()" disabled>
+            ← Prev
+          </button>
+          <button class="btn btn-p" id="nextBtn" onclick="nextRound()">
+            Next Round →
+          </button>
+          <button class="btn btn-g" onclick="resetRound()">↺ Reset</button>
+        </div>
+      </div>
+
+      <div class="screen results-screen" id="resultsScreen">
+        <div class="res-ttl">That's a Wrap!</div>
+        <div class="res-sub">
+          You scored <strong id="finalPts">0</strong> points
+        </div>
+        <div class="divider">The Books</div>
+        <div class="sum-grid" id="sumGrid"></div>
+        <div
+          style="
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 2rem;
+          "
+        >
+          <button class="btn btn-p" onclick="startGame()">✦ Play Again</button>
+          <button class="btn btn-s" onclick="goHome()">← Home</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+      const BOOKS = [
+        {
+          title: "A Thousand Splendid Suns",
+          author: "Khaled Hosseini",
+          cls: "cv-suns",
+          bg: "#1A0A04",
+          tc: "#FFD0A0",
+          html: `<img src="a-thousand-splendid-suns.jpg" style="width:100%; height:100%; object-fit:cover;">`,
+          question:
+            "A woman walks alone across a sun-bleached landscape, wrapped in deep red. The earth is bare, the sky golden. What story does she carry?",
+          options: [
+            "Two Afghan women, bound together across decades, surviving war and hardship side by side",
+            "A love story between a soldier and a woman he meets in a Kabul market",
+            "A journalist's account of escaping Afghanistan under Taliban rule",
+            "A story of three generations of a royal Afghan family before and after the Soviet invasion",
+          ],
+          correct: 0,
+          blurb:
+            "Mariam and Laila are born a generation apart in Kabul. A forced marriage brings them together under one roof — and across decades of war, loss, and Taliban rule, they find in each other a reason to keep going.",
+        },
+        {
+          title: "Beloved",
+          author: "Toni Morrison",
+          cls: "cv-beloved",
+          bg: "#1A0808",
+          tc: "#D09060",
+          html: `<img src="beloved.jpg" style="width:100%; height:100%; object-fit:cover;">`,
+          question:
+            "A creeping vine of dark leaves and blue berries against a blood-red ground. Nature that feels both alive and foreboding. What does this story hold?",
+          options: [
+            "A freed slave is haunted by the ghost of the daughter she killed to save her from slavery",
+            "A thriller about a former enslaved man who escapes and returns to free others",
+            "A ghost story set on a Southern plantation where the spirits of the dead seek revenge",
+            "A historical novel following the last days of an enslaved family before emancipation",
+          ],
+          correct: 0,
+          blurb:
+            "Sethe lives in a house haunted by the ghost of her baby daughter. Morrison's Pulitzer-winning masterpiece confronts the most unspeakable choices that slavery forced on its survivors.",
+        },
+        {
+          title: "Flowers for Algernon",
+          author: "Daniel Keyes",
+          cls: "cv-algernon",
+          bg: "#F5F0E8",
+          tc: "#2A1808",
+          html: `<img src="flowers-for-algernon.jpg" style="width:100%; height:100%; object-fit:cover;">`,
+          question:
+            "Muted purples and blues. A cassette tape coming undone — something precious, slowly unravelling. What kind of story does this suggest?",
+          options: [
+            "A man with low intelligence is given an operation that makes him a genius — with heartbreaking consequences",
+            "A scientist experiments on animals to develop a cure for Alzheimer's disease",
+            "A young boy and his pet mouse grow up together in a rural town",
+            "A thriller about a laboratory accident that creates an extraordinarily intelligent creature",
+          ],
+          correct: 0,
+          blurb:
+            "Charlie Gordon volunteers for an experimental surgery to increase his intelligence. His brilliance soars, but the consequences are heartbreaking as he records his journey through diary entries.",
+        },
+        {
+          title: "Never Let Me Go",
+          author: "Kazuo Ishiguro",
+          cls: "cv-never",
+          bg: "#E8E0D4",
+          tc: "#2A2018",
+          html: `<img src="never-let-me-go.jpg" style="width:100%; height:100%; object-fit:cover;">`,
+          question:
+            "A bare tree in a misty field. Two small figures nearby. Pale, melancholic colours. What kind of story does this suggest?",
+          options: [
+            "Children raised at a beautiful school who gradually learn a terrible truth about their purpose in life",
+            "A ghost story about two children haunting the estate where they grew up",
+            "A mystery set in the English countryside involving the disappearance of a schoolgirl",
+            "A coming-of-age story about orphans finding their place in post-war England",
+          ],
+          correct: 0,
+          blurb:
+            "Kathy, Tommy, and Ruth grow up at an idyllic English boarding school, only to slowly learn the terrible truth about their purpose in life and what their future holds.",
+        },
+        {
+          title: "Norwegian Wood",
+          author: "Haruki Murakami",
+          cls: "cv-norwood",
+          bg: "#1A2810",
+          tc: "#A0C880",
+          html: `<img src="norwegian-wood.jpg" style="width:100%; height:100%; object-fit:cover;">`,
+          question:
+            "Bold red surrounds a circle of white. Inside it, stark black tree trunks cast long shadows — graphic, geometric, stripped bare. What story lives in this stark contrast?",
+          options: [
+            "A young man in 1960s Tokyo falls in love twice, as grief and desire pull him in different directions",
+            "A hiker gets lost in a Norwegian forest and must survive the winter alone",
+            "A mystery about a woman who vanishes into the woods near a university campus",
+            "A coming-of-age story about a Japanese student studying abroad in Scandinavia",
+          ],
+          correct: 0,
+          blurb:
+            "A university student in late-1960s Tokyo navigates love, grief, and desire as he is pulled between two very different women. A quiet, aching novel about loss and the people we cannot save.",
+        },
+        {
+          title: "Pachinko",
+          author: "Min Jin Lee",
+          cls: "cv-pach",
+          bg: "#C8201A",
+          tc: "#FFE090",
+          html: `<img src="Pachinko.jpg" style="width:100%; height:100%; object-fit:cover;">`,
+          question:
+            "A woman in traditional Korean dress stands tall, but within her robes — mountains, a vast landscape, tiny figures walking below. Two worlds folded into one. What story does this cover hold?",
+          options: [
+            "A Korean family's story across four generations in Japan, struggling for identity and survival",
+            "A gambling thriller set in the underground pachinko halls of Osaka",
+            "A love story between a Korean woman and a Japanese businessman in post-war Tokyo",
+            "A coming-of-age story about a Japanese teenager finding her Korean roots",
+          ],
+          correct: 0,
+          blurb:
+            "Spanning four generations, this epic follows a Korean family as they navigate discrimination, sacrifice, and the search for belonging in 20th-century Japan.",
+        },
+        {
+          title: "Persepolis",
+          author: "Marjane Satrapi",
+          cls: "cv-persep",
+          bg: "#F5F0E8",
+          tc: "#1A1208",
+          html: `<img src="persepolis.webp" style="width:100%; height:100%; object-fit:cover;">`,
+          question:
+            "Two faces share one outline — one veiled, one bare. Bold black and red. A self split in two. What kind of story does this stark image tell?",
+          options: [
+            "A girl grows up during the Iranian Revolution and fights to keep her identity and spirit alive",
+            "A graphic novel about a young woman who joins a revolutionary group in 1970s Tehran",
+            "A biography of an Iranian freedom fighter imprisoned for her political beliefs",
+            "A coming-of-age story about a student who leads protests at a university in Tehran",
+          ],
+          correct: 0,
+          blurb:
+            "Told in striking black-and-white panels, this memoir follows the author from a rebellious childhood in Tehran to exile and back. It's funny, furious, and deeply human.",
+        },
+        {
+          title: "Piranesi",
+          author: "Susanna Clarke",
+          cls: "cv-pira",
+          bg: "#0A1828",
+          tc: "#A8C8E8",
+          html: `<img src="piranesi.jpg" style="width:100%; height:100%; object-fit:cover;">`,
+          question:
+            "A half-human, half-horse figure plays a flute atop a column, surrounded by swirling golden waves and a deep night sky. Mythic, strange, and utterly alone. What story lives here?",
+          options: [
+            "A man lives alone in a house of infinite halls filled with statues and tides — and slowly discovers the truth",
+            "An architect investigates a mysterious abandoned palace that appears on no maps",
+            "A ghost story set inside a haunted museum that changes shape at night",
+            "A fantasy epic about a god trapped inside a labyrinth of his own making",
+          ],
+          correct: 0,
+          blurb:
+            "A man lives in a house of infinite halls, marble statues, and tides. He thinks he is alone until he discovers the truth in his own journals. A strange and beautiful mystery.",
+        },
+        {
+          title: "The Bell Jar",
+          author: "Sylvia Plath",
+          cls: "cv-belljar",
+          bg: "#D8E8EE",
+          tc: "#2A3A48",
+          html: `<img src="the-bell-jar.jpg" style="width:100%; height:100%; object-fit:cover;">`,
+          question:
+            "Deep teal shadows. A pair of legs, cut off, standing on a cold floor. Something clinical, something exposed. What does this atmosphere suggest?",
+          options: [
+            "A young woman trapped under a suffocating depression, unable to connect with the world outside",
+            "A scientist imprisoned for discovering a controversial truth",
+            "A ghost story about a woman who cannot leave the house where she died",
+            "A psychological thriller about a patient locked in a psychiatric ward",
+          ],
+          correct: 0,
+          blurb:
+            "Esther Greenwood wins a magazine internship in New York and slowly falls apart. This semi-autobiographical novel follows her descent into depression and her fight to find herself again.",
+        },
+        {
+          title: "The Color Purple",
+          author: "Alice Walker",
+          cls: "cv-purple",
+          bg: "#3A1A5A",
+          tc: "#F0D0FF",
+          html: `<img src="The-color-purple.jpg" style="width:100%; height:100%; object-fit:cover;">`,
+          question:
+            "A woman's silhouette, filled with intricate flora and blossoms in purple and black. Rooted. Resilient. Beautiful and sorrowful at once. What story grows inside her?",
+          options: [
+            "A Black woman in the American South survives abuse and finds her voice through letters and sisterhood",
+            "A story about a woman who inherits a plantation and must confront her family's history",
+            "A coming-of-age story set in 1960s Alabama during the Civil Rights Movement",
+            "A mystery about a young woman investigating the disappearance of her sister in rural Georgia",
+          ],
+          correct: 0,
+          blurb:
+            "Celie grows up in the American South, survives abuse, and finds her voice through letters and sisterhood. A fierce, tender novel about the human need to be heard.",
+        },
+        {
+          title: "The Road",
+          author: "Cormac McCarthy",
+          cls: "cv-road",
+          bg: "#2A2A28",
+          tc: "rgba(220,215,200,.75)",
+          html: `<img src="The-road.jpg" style="width:100%; height:100%; object-fit:cover;">`,
+          question:
+            "A pale road cuts through a forest of ghostly white trees, the light thin and dying. Everything washed out. The world holding its last breath. What is this?",
+          options: [
+            "A father and son walk through a burnt America after the end of the world, protecting each other",
+            "Two survivors of a nuclear war try to reach the coast before winter arrives",
+            "A road trip across America turns into a nightmare when the car breaks down in the desert",
+            "A post-apocalyptic thriller where one man must choose between his family and a group of strangers",
+          ],
+          correct: 0,
+          blurb:
+            "A man and his young son walk south through a dead America. Everything has burned. They have a cart, a pistol with two bullets, and each other. That is all. McCarthy's bleakest, most stripped-back novel — and somehow, underneath the ash, the most tender love story he ever wrote.",
+        },
+        {
+          title: "The Remains of the Day",
+          author: "Kazuo Ishiguro",
+          cls: "cv-remains",
+          bg: "#EAE0CC",
+          tc: "#3A2A14",
+          html: `<img src="The-remains-of-the-day.jpg" style="width:100%; height:100%; object-fit:cover;">`,
+          question:
+            "A man seen from behind, his face lost in shadow, his figure formal and still. Vivid yellow surrounds him, yet he seems unreachable. What story does his silence tell?",
+          options: [
+            "An English butler drives across the country and reflects on a lifetime of choices he can never take back",
+            "A mystery set in a country house where the butler is the prime suspect",
+            "An elderly lord makes peace with his family before leaving his estate",
+            "A love story between a housekeeper and her employer in 1920s England",
+          ],
+          correct: 0,
+          blurb:
+            "Stevens is the perfect butler of Darlington Hall. Dignified. Devoted. Emotionally sealed. As he drives through the English countryside, he reflects on thirty years of service — and slowly, painfully, on what he sacrificed in the name of duty. One of the most quietly devastating novels ever written.",
+        },
+      ];
+
+      let cur = 0,
+        pts = 0,
+        streak = 0,
+        answered = false,
+        results = [];
+
+      function toast(msg) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        setTimeout(() => t.classList.remove("show"), 2400);
+      }
+      function screen(id) {
+        document
+          .querySelectorAll(".screen")
+          .forEach((s) => s.classList.remove("active"));
+        document.getElementById(id).classList.add("active");
+      }
+      function updateBar() {
+        document.getElementById("sRound").textContent =
+          cur < BOOKS.length ? cur + 1 : BOOKS.length;
+        document.getElementById("sCorrect").textContent = results.filter(
+          (r) => r.ok,
+        ).length;
+        document.getElementById("sStreak").textContent = streak;
+        document.getElementById("sPoints").textContent = pts;
+      }
+
+      function startGame() {
+        cur = 0;
+        pts = 0;
+        streak = 0;
+        answered = false;
+        results = [];
+        loadRound();
+        screen("gameScreen");
+        updateBar();
+      }
+      function goHome() {
+        screen("startScreen");
+      }
+
+      function shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      function loadRound() {
+        answered = false;
+        const b = BOOKS[cur];
+        document.getElementById("roundLbl").textContent = `Round ${cur + 1}`;
+        document.getElementById("roundProg").textContent =
+          `${cur + 1} / ${BOOKS.length}`;
+        document.getElementById("questionTxt").textContent = b.question;
+        const inner = document.getElementById("coverInner");
+        inner.className = "cover-inner blurred " + b.cls;
+        inner.innerHTML = b.html;
+        document.getElementById("blurMsg").classList.remove("gone");
+        const rb = document.getElementById("revealBtn");
+        rb.disabled = false;
+        rb.textContent = "👁 Reveal Cover";
+        const letters = ["A", "B", "C", "D"];
+
+        const correctText = b.options[b.correct];
+        const shuffled = shuffle([...b.options]);
+        const shuffledCorrect = shuffled.indexOf(correctText);
+
+        const list = document.getElementById("optsList");
+        list.innerHTML = "";
+        list.dataset.correct = shuffledCorrect;
+        shuffled.forEach((opt, i) => {
+          const btn = document.createElement("button");
+          btn.className = "opt";
+          btn.innerHTML = `<span class="opt-ltr">${letters[i]}</span>${opt}`;
+          btn.onclick = () => pick(i, shuffledCorrect);
+          list.appendChild(btn);
+        });
+        document.getElementById("revealBox").classList.remove("show");
+        document.getElementById("showAnsBtn").style.display = "inline-flex";
+        document.getElementById("nextBtn").textContent =
+          cur === BOOKS.length - 1 ? "See Results →" : "Next Round →";
+        document.getElementById("prevBtn").disabled = cur === 0;
+        updateBar();
+      }
+
+      function pick(idx, correctIdx) {
+        if (answered) return;
+        answered = true;
+        const b = BOOKS[cur];
+        document.querySelectorAll(".opt").forEach((btn, i) => {
+          btn.disabled = true;
+          if (i === correctIdx) btn.classList.add("correct");
+          else if (i === idx) btn.classList.add("wrong");
+        });
+        if (idx === correctIdx) {
+          streak++;
+          const gain = 10 + (streak > 1 ? (streak - 1) * 5 : 0);
+          pts += gain;
+          results.push({ title: b.title, bg: b.bg, tc: b.tc, ok: true });
+          toast(
+            `✓ Correct! +${gain} pts${streak > 1 ? ` · ${streak}× streak!` : ""}`,
+          );
+        } else {
+          streak = 0;
+          results.push({ title: b.title, bg: b.bg, tc: b.tc, ok: false });
+          toast("✗ Not quite — see the answer below");
+        }
+        document.getElementById("showAnsBtn").style.display = "none";
+        showAnswer();
+        updateBar();
+      }
+
+      function showAnswer() {
+        const b = BOOKS[cur];
+        document.getElementById("revTtl").textContent = `"${b.title}"`;
+        document.getElementById("revAuth").textContent = `by ${b.author}`;
+        document.getElementById("revBlurb").textContent = b.blurb;
+        document.getElementById("revealBox").classList.add("show");
+        document.getElementById("showAnsBtn").style.display = "none";
+        if (!answered) {
+          answered = true;
+          const correctIdx = parseInt(
+            document.getElementById("optsList").dataset.correct,
+          );
+          document.querySelectorAll(".opt").forEach((btn, i) => {
+            btn.disabled = true;
+            if (i === correctIdx) btn.classList.add("show-correct");
+          });
+          results.push({ title: b.title, bg: b.bg, tc: b.tc, ok: false });
+          updateBar();
+        }
+      }
+
+      function revealCover() {
+        document.getElementById("coverInner").classList.remove("blurred");
+        document.getElementById("blurMsg").classList.add("gone");
+        const rb = document.getElementById("revealBtn");
+        rb.textContent = "✓ Revealed";
+        rb.disabled = true;
+      }
+
+      function nextRound() {
+        if (!answered) showAnswer();
+        if (cur >= BOOKS.length - 1) {
+          showResults();
+          return;
+        }
+        cur++;
+        loadRound();
+      }
+      function prevRound() {
+        if (cur > 0) {
+          cur--;
+          loadRound();
+        }
+      }
+      function resetRound() {
+        loadRound();
+      }
+
+      function showResults() {
+        document.getElementById("finalPts").textContent = pts;
+        const grid = document.getElementById("sumGrid");
+        grid.innerHTML = "";
+        results.forEach((r) => {
+          grid.innerHTML += `<div class="sum-card"><div class="sum-cover" style="background:${r.bg};color:${r.tc}">${r.title}</div><div class="sum-info"><div class="sum-book">${r.title}</div><div class="sum-hit ${r.ok ? "y" : "n"}">${r.ok ? "✓ Correct" : "✗ Missed"}</div></div></div>`;
+        });
+        screen("resultsScreen");
+      }
+    </script>
+  </body>
+</html>
